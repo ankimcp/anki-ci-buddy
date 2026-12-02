@@ -416,6 +416,9 @@ def test_supported_versions_matrix_nonempty_and_pins_shipped_string():
     # anki==26.9.4 declares version = '26.09.4' — verified from the wheel
     # (buildhash c06370ff) during the 0.11.1 seam re-verification.
     assert "26.09.4" in core.SUPPORTED_ANKI_VERSIONS
+    # anki==26.9.5 declares version = '26.09.5' — verified from the wheel
+    # (buildhash c2d0ab09) during the 0.11.2 seam re-verification.
+    assert "26.09.5" in core.SUPPORTED_ANKI_VERSIONS
 
 
 def test_anki_version_supported_exact_match_only():

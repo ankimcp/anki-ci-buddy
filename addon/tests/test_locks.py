@@ -808,7 +808,8 @@ def test_sanitize_about_debug_info_missing_aqt_about_fails_open(
 
 
 def _stock_draw_links():
-    """``DeckBrowser.drawLinks`` as shipped in aqt 26.5–26.9.5."""
+    """``DeckBrowser.drawLinks`` as shipped in aqt 26.5–26.11 (26.11 labels
+    ``shared`` "Get Decks"; only the label changed)."""
     return [
         ["", "shared", "Get Shared"],
         ["", "create", "Create Deck"],
@@ -896,7 +897,7 @@ def test_remove_deck_browser_buttons_is_idempotent(monkeypatch, capsys):
 
 
 def test_remove_deck_browser_buttons_missing_command_warns(monkeypatch, capsys):
-    # A future aqt that dropped/renamed the Get Shared command: logged skip,
+    # A future aqt that dropped/renamed the Get Decks command: logged skip,
     # the Import File removal still applies.
     mod = _install_fake_aqt_deckbrowser(
         monkeypatch,

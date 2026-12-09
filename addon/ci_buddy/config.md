@@ -91,12 +91,12 @@ failure.
 
 ### Deck-browser bottom bar (Part A, Seam 11)
 
-The main Decks screen's bottom bar shows **Get Shared**, **Create Deck** and
-**Import File**:
+The main Decks screen's bottom bar shows **Get Decks** ("Get Shared" before
+Anki 26.11), **Create Deck** and **Import File**:
 
 | Key | Default | Locks |
 |---|---|---|
-| `lock_deck_browser_get_shared` | `true` | Removes the **Get Shared** button (`pycmd` command `shared`). |
+| `lock_deck_browser_get_shared` | `true` | Removes the **Get Decks** button (`pycmd` command `shared`). |
 | `lock_deck_browser_import` | `true` | Removes the **Import File** button (`pycmd` command `import`). The button calls `mw.onImport()` — the same import dialog File → Import (`lock_import`) opens. The two keys are separate, but **both must be `true`** to remove the menu and button entry points to that dialog. Neither key covers drag-and-drop of a file onto the Decks screen (`MainWebView.dropEvent`), which still imports. |
 
 **Create Deck** (`create`) is never touched. The buttons are always
@@ -131,7 +131,7 @@ Mechanism: ci-buddy wraps `mw.showProfileManager` (the same wrap point as Seam
 9 — the picker is rebuilt on every showing, and aqt moves state *before*
 building the form, so a `state_did_change` hook would be too early for the
 bar). After each showing it appends a `QProgressBar` to the picker's outer
-layout (`verticalLayout_3`, identical in aqt 26.5–26.9.5) and starts a 1 s
+layout (`verticalLayout_3`, identical in aqt 26.5–26.11) and starts a 1 s
 tick `QTimer` that drains it. A tick that finds Anki no longer in the
 `profileManager` state (the user clicked Open) stops the countdown. At zero
 the active modal, if any, is **rejected** — a cancelled Add / Rename prompt

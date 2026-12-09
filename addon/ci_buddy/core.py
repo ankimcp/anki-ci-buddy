@@ -130,8 +130,9 @@ PROFILE_MANAGER_LOCK_MAP: dict[str, str] = {
 #: Maps a boolean config key to the deck-browser bottom-bar button it removes
 #: (Seam 11), keyed by the button's ``pycmd`` command — NOT its label, which is
 #: translated. ``aqt.deckbrowser.DeckBrowser.drawLinks`` is a list of
-#: ``[shortcut, cmd, label]`` entries: ``shared`` (Get Shared), ``create``
-#: (Create Deck), ``import`` (Import File) — verified against aqt 26.5–26.9.5.
+#: ``[shortcut, cmd, label]`` entries: ``shared`` (Get Decks; "Get Shared"
+#: before 26.11), ``create`` (Create Deck), ``import`` (Import File) —
+#: verified against aqt 26.5–26.11.
 #: ``create`` is deliberately absent: Create Deck must stay usable (§A.4).
 DECK_BROWSER_BUTTON_LOCK_MAP: dict[str, str] = {
     "lock_deck_browser_get_shared": "shared",
@@ -502,6 +503,7 @@ SUPPORTED_ANKI_VERSIONS: tuple[str, ...] = (
     "26.09.3",
     "26.09.4",
     "26.09.5",
+    "26.11",
 )
 
 #: Greppable marker on every stderr line of the unsupported-Anki warning

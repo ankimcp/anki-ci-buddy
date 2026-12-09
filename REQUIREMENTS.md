@@ -3,7 +3,7 @@
 Implementation spec for a small Anki add-on that (A) **locks the GUI** of a hosted / CI
 Anki instance and (B) **forces managed-environment config** the locked GUI can no longer
 reach (collection LaTeX rendering, sibling add-on UI). Written for an implementing agent.
-Target: **PyPI `aqt` 26.9.5 (the headless-anki image pin), Python 3.12+**; verified
+Target: **PyPI `aqt` 26.11 (the headless-anki image pin), Python 3.12+**; verified
 Anki versions are the exact-match matrix `SUPPORTED_ANKI_VERSIONS` in `core.py`. Line
 numbers below are guidance, not contracts — resolve symbols by name.
 
@@ -132,10 +132,10 @@ verify the seams on the new Anki, add its version string to the matrix, release 
 ci-buddy. Gated by `warn_unsupported_anki` (§4).
 
 ### Seam 11 (config-gated, v0.9.0): deck-browser bottom-bar buttons
-Remove **Get Shared** and **Import File** from the main Decks screen's bottom bar;
-**Create Deck** stays. aqt builds that bar from the class attribute
-`aqt.deckbrowser.DeckBrowser.drawLinks` (`[shortcut, cmd, label]` entries, commands
-`shared` / `create` / `import`; verified against aqt 26.5–26.9.5) and exposes no hook
+Remove **Get Decks** ("Get Shared" before Anki 26.11) and **Import File** from the main
+Decks screen's bottom bar; **Create Deck** stays. aqt builds that bar from the class
+attribute `aqt.deckbrowser.DeckBrowser.drawLinks` (`[shortcut, cmd, label]` entries,
+commands `shared` / `create` / `import`; verified against aqt 26.5–26.11) and exposes no hook
 for it, so ci-buddy replaces it at add-on load time with a copy filtered by **command**
 (labels are translated). Load time, not a hook: the patch must be in place before the
 first `_drawButtons` call, and a load-time patch has no dependency on hook ordering.
@@ -163,7 +163,7 @@ aqt moves state before building the form, so `state_did_change` is too early for
 bar) appends the bar to `profileForm.verticalLayout_3` and starts a 1 s tick `QTimer`;
 a tick outside the `profileManager` state stops it; at zero, reject the modal, then
 `mw.onOpenProfile()` on the next event-loop turn (verified identical across aqt
-26.5–26.9.5). Every showing restarts from full, so a failed open retries once per N,
+26.5–26.11). Every showing restarts from full, so a failed open retries once per N,
 never in a tight loop. Gated by `auto_reopen_profile_after_s` (§4; default 60 since
 v0.10.1, `0` disables). Coupled to the hosted operator's readiness probe: the MCP port
 is down from profile close until the reopen finishes, so the operator's readiness
@@ -352,7 +352,7 @@ coverage you don't have.
       port is listening again; the pod never flips NotReady. An Add/Rename prompt left
       open at zero is cancelled (no profile created/renamed) and the reopen still
       happens.
-- [ ] Decks screen bottom bar shows only Create Deck (no Get Shared / Import File), and
+- [ ] Decks screen bottom bar shows only Create Deck (no Get Decks / Import File), and
       Create Deck still works.
 - [ ] ci-buddy never reads/writes/clears any sync credential (Part B): a manual AnkiWeb
       login over VNC survives profile close and pod restart (persisted on the PVC).
@@ -364,7 +364,7 @@ coverage you don't have.
 
 ---
 
-## Appendix — key aqt/anki reference points (compiled against 25.9.2, not re-verified against 26.9.5 — verify by symbol)
+## Appendix — key aqt/anki reference points (compiled against 25.9.2, not re-verified against 26.11 — verify by symbol)
 
 > **Re-verification note (2026-09-14):** all ten seams were re-verified by source diff
 > against aqt 26.9 (buildhash e62e7739); the reference points below were not re-checked
@@ -448,6 +448,27 @@ coverage you don't have.
 > compiled `_rsbridge` binary differ; the binary can't be source-diffed and is outside the
 > scope of this verification. No lock code changed. The reference points below were not
 > re-checked line by line — verify by symbol.
+
+> **Re-verification note (2026-12-09):** all twelve seams were re-verified by source diff
+> against aqt 26.11 (buildhash 3bd44804) vs 26.9.5. Every file a seam depends on is
+> byte-identical: `aqt/main.py`, `aqt/profiles.py`, `aqt/update.py`,
+> `aqt/debug_console.py`, `aqt/errors.py`, `aqt/toolbar.py`, `gui_hooks`,
+> `aqt/qt/__init__.py`, `forms/profiles_qt6.py` and `forms/main_qt6.py`. Changed, none
+> touched by ci-buddy: `aqt/about.py` (credits name and a `tr.about_copyright()` line;
+> `show()` / `on_copy` still call `supportText()` / `addon_debug_info()`), `aqt/addons.py`
+> (macOS Fusion-style workaround in `ChooseAddonsToUpdateList`), `aqt/utils.py`
+> (`qtMenuShortcutWorkaround` also applies to submenus), `aqt/__init__.py`
+> (`force_safemode` parameter on `AnkiApp`, new `shift_held_before_app()` helper),
+> `_aqt/hooks.py` (a `TYPE_CHECKING` import only), some generated forms (duplicated
+> `# type: ignore` dropped), and `aqt/deckbrowser.py` (URLs only: the shared-decks link
+> loses its trailing slash, two FAQ links move to docs.ankiweb.net; `drawLinks` is
+> unchanged). In the `anki` package, `anki/db.py` changes `isolation_level` from `""` to
+> `"DEFERRED"` and `anki/consts.py` moves `HELP_SITE` to `/manual/`. One user-visible
+> rename (ankitects/anki#5747): the English text of ftl key `decks-get-shared` changes
+> from "Get Shared" to "Get Decks"; the key, `tr.decks_get_shared()` and the `shared`
+> pycmd command are unchanged, so Seam 11 (which filters by command) is unaffected. Qt
+> stays PyQt6 6.11.0 / Qt 6.11.2; `pyqt6-sip` 13.12.0 → 13.13.0. No lock code changed.
+> The reference points below were not re-checked line by line — verify by symbol.
 
 - `actionPreferences` → `main.py onPrefs` → `dialogs.open("Preferences", mw)`;
   `Preferences(QDialog)` in `preferences.py` (sync login/logout + custom URL live here).

@@ -24,7 +24,7 @@ nothing here can crash Anki startup or block the collection.
 Full spec: [`../REQUIREMENTS.md`](../REQUIREMENTS.md). Platform context:
 [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md).
 
-Target: PyPI `aqt` 26.9.5 (the headless-anki image pin), Python 3.12+; verified Anki
+Target: PyPI `aqt` 26.11 (the headless-anki image pin), Python 3.12+; verified Anki
 versions are the exact-match matrix `SUPPORTED_ANKI_VERSIONS` in `core.py`.
 
 ## Layout
@@ -56,8 +56,8 @@ Notable defaults (conservative — a non-hosted user is never surprised):
   in the GUI. A **warning, not a gate**: Anki still starts and every seam still
   applies (fail-open as usual). See config.md, Seam 10.
 - `lock_deck_browser_get_shared` / `lock_deck_browser_import: true` — remove the
-  **Get Shared** and **Import File** buttons from the Decks screen's bottom bar
-  (Create Deck stays). The Import File button opens the same dialog as File →
+  **Get Decks** ("Get Shared" before Anki 26.11) and **Import File** buttons from
+  the Decks screen's bottom bar (Create Deck stays). The Import File button opens the same dialog as File →
   Import, so **both** `lock_import` and `lock_deck_browser_import` are needed to
   close every entry point to it. See config.md, Seam 11.
 - `auto_reopen_profile_after_s: 60` — hard deadline for the profile picker:

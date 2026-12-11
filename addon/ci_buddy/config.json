@@ -5,7 +5,6 @@
   "lock_addons": true,
   "lock_addon_config_writes": true,
   "lock_profile_switch": false,
-  "lock_upgrade_downgrade": true,
   "lock_check_for_updates": true,
   "lock_note_types": false,
   "lock_import": true,

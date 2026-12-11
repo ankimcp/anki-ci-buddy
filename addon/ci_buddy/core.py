@@ -37,7 +37,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # profiles, so the File menu and Switch Profile stay usable by default;
     # every other File item is locked per-item below.
     "lock_profile_switch": False,
-    "lock_upgrade_downgrade": True,
     "lock_check_for_updates": True,
     "lock_note_types": False,
     "lock_import": True,
@@ -77,6 +76,17 @@ DEFAULT_CONFIG: dict[str, Any] = {
 #: Known config keys (used to warn about typos / stale keys — never crash).
 KNOWN_CONFIG_KEYS: frozenset[str] = frozenset(DEFAULT_CONFIG)
 
+#: Keys ci-buddy no longer reads. Deployed configs may still carry them, so
+#: they are ignored silently instead of tripping the unknown-key warning.
+RETIRED_CONFIG_KEYS: frozenset[str] = frozenset(
+    {
+        # Tools → Upgrade/Downgrade (retired v0.12.0): upstream removed the
+        # action in Anki 26.08 (ankitects/anki#5019), so no supported version
+        # has it.
+        "lock_upgrade_downgrade",
+    }
+)
+
 #: Maps a boolean config key to the ``mw.form`` action attribute it locks.
 #: ``actionNoteTypes`` is intentionally absent: Manage Note Types must stay
 #: usable (spec §A.4). The ordering matches the Seam-1 table in the spec.
@@ -84,10 +94,9 @@ LOCK_ACTION_MAP: dict[str, str] = {
     "lock_preferences": "actionPreferences",
     "lock_addons": "actionAdd_ons",
     "lock_profile_switch": "actionSwitchProfile",
-    "lock_upgrade_downgrade": "action_upgrade_downgrade",
-    # Tools → Check for Updates. The action only exists on Anki 26.05+ (older
-    # builds have only ``action_upgrade_downgrade``); on versions without it
-    # the applier skips the attr with a logged warning — never a crash.
+    # Tools → Check for Updates. The action only exists on Anki 26.05+; on
+    # versions without it the applier skips the attr with a logged warning —
+    # never a crash.
     "lock_check_for_updates": "action_check_for_updates",
     "lock_note_types": "actionNoteTypes",
     "lock_import": "actionImport",
@@ -132,7 +141,7 @@ PROFILE_MANAGER_LOCK_MAP: dict[str, str] = {
 #: translated. ``aqt.deckbrowser.DeckBrowser.drawLinks`` is a list of
 #: ``[shortcut, cmd, label]`` entries: ``shared`` (Get Decks; "Get Shared"
 #: before 26.11), ``create`` (Create Deck), ``import`` (Import File) —
-#: verified against aqt 26.5–26.11.
+#: verified against aqt 26.8.1–26.11.
 #: ``create`` is deliberately absent: Create Deck must stay usable (§A.4).
 DECK_BROWSER_BUTTON_LOCK_MAP: dict[str, str] = {
     "lock_deck_browser_get_shared": "shared",
@@ -209,8 +218,13 @@ def merge_config(user: dict[str, Any] | None) -> dict[str, Any]:
 
 
 def unknown_config_keys(config: dict[str, Any]) -> list[str]:
-    """Return config keys that are not recognised (typos / stale keys)."""
-    return sorted(k for k in config if k not in KNOWN_CONFIG_KEYS)
+    """Return config keys that are not recognised (typos / stale keys).
+    Retired keys are recognised: they are ignored without a warning."""
+    return sorted(
+        k
+        for k in config
+        if k not in KNOWN_CONFIG_KEYS and k not in RETIRED_CONFIG_KEYS
+    )
 
 
 def warn_unknown_keys(
@@ -496,7 +510,6 @@ def plan_hide_ankimcp_ui(
 #: ``version = '26.05'`` in ``anki/buildinfo.py`` (zero-padded month, verified
 #: empirically from the shipped wheel) — NOT ``'26.5'``.
 SUPPORTED_ANKI_VERSIONS: tuple[str, ...] = (
-    "26.05",
     "26.08.1",
     "26.09",
     "26.09.2",

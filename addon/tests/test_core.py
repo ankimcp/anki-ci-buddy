@@ -46,6 +46,30 @@ def test_unknown_keys_detected_and_warned():
     assert all("unknown config key" in w for w in warnings)
 
 
+def test_retired_keys_are_not_known_keys():
+    assert not core.RETIRED_CONFIG_KEYS & core.KNOWN_CONFIG_KEYS
+
+
+def test_retired_upgrade_downgrade_key_loads_silently_and_changes_nothing():
+    # Deployed configs (e.g. the hosted image's) still carry the retired key.
+    user = {"lock_upgrade_downgrade": True}
+    warnings: list[str] = []
+    config = core.merge_config(user)
+    assert core.warn_unknown_keys(config, printer=warnings.append) == []
+    assert warnings == []
+    assert core.action_lock_plan(config) == core.action_lock_plan(core.DEFAULT_CONFIG)
+    assert core.menu_lock_plan(config) == core.menu_lock_plan(core.DEFAULT_CONFIG)
+    # a real typo alongside it is still reported
+    config = core.merge_config(dict(user, lock_typo=True))
+    assert core.warn_unknown_keys(config, printer=warnings.append) == ["lock_typo"]
+
+
+def test_upgrade_downgrade_lock_removed():
+    assert "lock_upgrade_downgrade" not in core.DEFAULT_CONFIG
+    assert "lock_upgrade_downgrade" not in core.LOCK_ACTION_MAP
+    assert "action_upgrade_downgrade" not in core.LOCK_ACTION_MAP.values()
+
+
 def test_hide_vs_disable():
     assert core.hide_actions(core.merge_config({"hide_vs_disable": "hide"})) is True
     assert core.hide_actions(core.merge_config({"hide_vs_disable": "disable"})) is False
@@ -395,12 +419,13 @@ def test_resolve_dir_multiple_matches_takes_first_and_logs():
 
 def test_supported_versions_matrix_nonempty_and_pins_shipped_string():
     # The matrix must never ship empty (that would flag EVERY Anki, including
-    # the pinned one) and must contain the exact buildinfo string of the
-    # shipped wheel: PyPI anki==26.5 declares version = '26.05' (zero-padded
-    # month) in anki/buildinfo.py — verified empirically from the wheel.
+    # the pinned one) and must contain the exact buildinfo string of each
+    # verified wheel (zero-padded month in anki/buildinfo.py).
     assert core.SUPPORTED_ANKI_VERSIONS  # non-empty guard
     assert all(isinstance(v, str) and v for v in core.SUPPORTED_ANKI_VERSIONS)
-    assert "26.05" in core.SUPPORTED_ANKI_VERSIONS
+    # 26.05 was dropped in 0.12.0: nothing runs it, and only 25.07–26.05 carry
+    # action_upgrade_downgrade (ankitects/anki#5019).
+    assert "26.05" not in core.SUPPORTED_ANKI_VERSIONS
     # anki==26.8.1 declares version = '26.08.1' — verified from the wheel
     # (buildhash 39e4b0b4) during the 0.8.1 seam re-verification.
     assert "26.08.1" in core.SUPPORTED_ANKI_VERSIONS
@@ -425,11 +450,12 @@ def test_supported_versions_matrix_nonempty_and_pins_shipped_string():
 
 
 def test_anki_version_supported_exact_match_only():
-    assert core.anki_version_supported("26.05") is True
+    assert core.anki_version_supported("26.09") is True
     # no normalisation/prefix magic: the PyPI pin spelling and point releases
     # do NOT match — every Anki bump is a deliberate matrix edit
-    assert core.anki_version_supported("26.5") is False
-    assert core.anki_version_supported("26.05.1") is False
+    assert core.anki_version_supported("26.9") is False
+    assert core.anki_version_supported("26.09.0") is False
+    assert core.anki_version_supported("26.05") is False
     assert core.anki_version_supported("25.09.2") is False
 
 

@@ -34,8 +34,7 @@ with a warning printed to the container log (never a crash).
 | `lock_addons` | `true` | Tools → Add-ons (`actionAdd_ons`), the whole Add-ons dialog, and programmatic `dialogs.open("AddonsDialog")`. |
 | `lock_addon_config_writes` | `true` | Replaces `addonManager.writeConfig` with a shim that silently drops writes (config changes become non-durable). Reads are unaffected. |
 | `lock_profile_switch` | `false` | File → Switch Profile (`actionSwitchProfile`). **Unlocked by default since v0.7.0** — hosted users get multiple Anki profiles, so Switch Profile must stay usable. The screen it opens is locked down separately (see *Profile-manager screen* below). |
-| `lock_upgrade_downgrade` | `true` | Tools → Upgrade/Downgrade (`action_upgrade_downgrade`; usually already auto-hidden on headless/PyPI installs). |
-| `lock_check_for_updates` | `true` | Tools → Check for Updates (`action_check_for_updates`). The action only exists on Anki **26.05+** (25.07–25.09 only have `action_upgrade_downgrade`; ≤25.02 has neither) — on versions without it the lock is skipped with a logged warning, never a crash. |
+| `lock_check_for_updates` | `true` | Tools → Check for Updates (`action_check_for_updates`). The action only exists on Anki **26.05+** — on versions without it the lock is skipped with a logged warning, never a crash. |
 | `lock_note_types` | `false` | Tools → Manage Note Types (`actionNoteTypes`). **Kept enabled by default** — editing templates/CSS is an explicit product decision. |
 | `lock_import` | `true` | File → Import (`actionImport`). Destructive (can replace the collection) → locked by default. |
 | `lock_export` | `true` | File → Export (`actionExport`). Locked by default in the managed environment. |
@@ -48,6 +47,11 @@ with a warning printed to the container log (never a crash).
 Every `mw.form` attribute above is accessed with `getattr(..., None)`: a
 missing/renamed action or menu on **any** Anki version is skipped with a logged
 warning — an outdated map entry can never crash startup.
+
+`lock_upgrade_downgrade` is **retired since v0.12.0**: upstream removed Tools →
+Upgrade/Downgrade in Anki 26.08 (ankitects/anki#5019), so no supported version
+has it. A config that still sets the key loads unchanged; the key is ignored
+without a warning.
 
 ### Profile-manager screen (Part A, Seam 9)
 
@@ -131,7 +135,7 @@ Mechanism: ci-buddy wraps `mw.showProfileManager` (the same wrap point as Seam
 9 — the picker is rebuilt on every showing, and aqt moves state *before*
 building the form, so a `state_did_change` hook would be too early for the
 bar). After each showing it appends a `QProgressBar` to the picker's outer
-layout (`verticalLayout_3`, identical in aqt 26.5–26.11) and starts a 1 s
+layout (`verticalLayout_3`, identical in aqt 26.8.1–26.11) and starts a 1 s
 tick `QTimer` that drains it. A tick that finds Anki no longer in the
 `profileManager` state (the user clicked Open) stops the countdown. At zero
 the active modal, if any, is **rejected** — a cancelled Add / Rename prompt

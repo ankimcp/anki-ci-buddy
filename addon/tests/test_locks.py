@@ -808,7 +808,7 @@ def test_sanitize_about_debug_info_missing_aqt_about_fails_open(
 
 
 def _stock_draw_links():
-    """``DeckBrowser.drawLinks`` as shipped in aqt 26.5–26.11 (26.11 labels
+    """``DeckBrowser.drawLinks`` as shipped in aqt 26.8.1–26.11 (26.11 labels
     ``shared`` "Get Decks"; only the label changed)."""
     return [
         ["", "shared", "Get Shared"],

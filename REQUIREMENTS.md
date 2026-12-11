@@ -71,7 +71,6 @@ stable across versions.
 | `actionPreferences`           | Tools → Preferences      | YES   |
 | `actionAdd_ons`               | Tools → Add-ons          | YES   |
 | `actionSwitchProfile`         | File → Switch Profile    | **NO — keep enabled** (multi-profile support, v0.7.0; the profile-manager screen it opens is locked down per-button instead) |
-| `action_upgrade_downgrade`    | Tools → Upgrade/Downgrade | YES (assert; usually auto-hidden when no launcher) |
 | `actionNoteTypes`             | Tools → Manage Note Types | **NO — keep enabled** |
 
 Default to `setVisible(False)` (item disappears); `setEnabled(False)` (greyed-visible) is
@@ -135,7 +134,7 @@ ci-buddy. Gated by `warn_unsupported_anki` (§4).
 Remove **Get Decks** ("Get Shared" before Anki 26.11) and **Import File** from the main
 Decks screen's bottom bar; **Create Deck** stays. aqt builds that bar from the class
 attribute `aqt.deckbrowser.DeckBrowser.drawLinks` (`[shortcut, cmd, label]` entries,
-commands `shared` / `create` / `import`; verified against aqt 26.5–26.11) and exposes no hook
+commands `shared` / `create` / `import`; verified against aqt 26.8.1–26.11) and exposes no hook
 for it, so ci-buddy replaces it at add-on load time with a copy filtered by **command**
 (labels are translated). Load time, not a hook: the patch must be in place before the
 first `_drawButtons` call, and a load-time patch has no dependency on hook ordering.
@@ -163,7 +162,7 @@ aqt moves state before building the form, so `state_did_change` is too early for
 bar) appends the bar to `profileForm.verticalLayout_3` and starts a 1 s tick `QTimer`;
 a tick outside the `profileManager` state stops it; at zero, reject the modal, then
 `mw.onOpenProfile()` on the next event-loop turn (verified identical across aqt
-26.5–26.11). Every showing restarts from full, so a failed open retries once per N,
+26.8.1–26.11). Every showing restarts from full, so a failed open retries once per N,
 never in a tight loop. Gated by `auto_reopen_profile_after_s` (§4; default 60 since
 v0.10.1, `0` disables). Coupled to the hosted operator's readiness probe: the MCP port
 is down from profile close until the reopen finishes, so the operator's readiness
@@ -232,7 +231,6 @@ platform decision 14):
   "lock_addons": true,
   "lock_addon_config_writes": true,
   "lock_profile_switch": false,
-  "lock_upgrade_downgrade": true,
   "lock_note_types": false,
   "lock_import": true,
   "lock_export": true,
@@ -255,6 +253,8 @@ platform decision 14):
 
 - `hide_vs_disable`: `"hide"` → `setVisible(False)`; `"disable"` → `setEnabled(False)`.
 - Unknown/typo keys → `print()` a warning (visible in container logs), never crash.
+  Retired keys (`RETIRED_CONFIG_KEYS` in `core.py`, currently `lock_upgrade_downgrade`)
+  are ignored without a warning, so deployed configs that still carry them stay quiet.
 
 ## 5. Non-goals / guardrails
 - Do **not** disable any collection-editing surface (§A.4). When in doubt, do nothing.
@@ -470,6 +470,13 @@ coverage you don't have.
 > stays PyQt6 6.11.0 / Qt 6.11.2; `pyqt6-sip` 13.12.0 → 13.13.0. No lock code changed.
 > The reference points below were not re-checked line by line — verify by symbol.
 
+> **Support note (2026-12-11, v0.12.0):** Anki 26.05 was dropped from `SUPPORTED_ANKI_VERSIONS`
+> (nothing runs it any more); the oldest supported version is now 26.08.1. With it went
+> the Seam 1 Tools → Upgrade/Downgrade lock: upstream removed `action_upgrade_downgrade`
+> in ankitects/anki#5019, so it existed only in 25.07–26.05 and every newer version
+> logged a "lock skipped" warning at startup. The `lock_upgrade_downgrade` key is now a
+> retired key — still accepted, ignored without a warning.
+
 - `actionPreferences` → `main.py onPrefs` → `dialogs.open("Preferences", mw)`;
   `Preferences(QDialog)` in `preferences.py` (sync login/logout + custom URL live here).
 - `dialog_manager_did_open_dialog` — fires from `aqt/dialogs.py open()` (create + reactivate);
@@ -477,7 +484,6 @@ coverage you don't have.
 - `addons_dialog_will_show(dialog)` — `aqt/addons.py`; the NixOS lock seam.
 - `AddonManager.writeConfig` — `aqt/addons.py`; persists to `meta.json`.
 - `actionSwitchProfile` → `unloadProfileAndShowProfileManager` (`main.py`).
-- `action_upgrade_downgrade` — auto-hidden when no launcher (common in PyPI/headless).
 - `top_toolbar_did_init_links` — strip the `sync` link (`toolbar.py`); native auto-sync in
   `main.py` on open/close.
 - `mw.pm.sync_auth()` — `profiles.py`; re-reads the profile per call, so the AnkiMCP sync
